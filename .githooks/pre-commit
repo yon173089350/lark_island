@@ -38,7 +38,17 @@ else
   MVN=./mvnw
 fi
 
+# Optional: scan into another SonarCloud project (e.g. a scratch project) instead of
+# the one configured in pom.xml. On the Free plan only a project's main branch is
+# analysed, so a second public project keeps work-in-progress scans away from the
+# real project's main analysis.
+PROJECT_KEY_ARGS=
+if [ -n "${SONAR_PROJECT_KEY:-}" ]; then
+  PROJECT_KEY_ARGS="-Dsonar.projectKey=${SONAR_PROJECT_KEY}"
+fi
+
 echo "pre-commit: running clean verify + SonarCloud scan (a failing Quality Gate blocks the commit; bypass with SKIP_SONAR=1)."
 "$MVN" -B --no-transfer-progress clean verify \
   org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-  -Dsonar.qualitygate.wait=true
+  -Dsonar.qualitygate.wait=true \
+  $PROJECT_KEY_ARGS

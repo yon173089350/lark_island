@@ -30,10 +30,12 @@
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <!-- SonarCloud (https://sonarcloud.io, project yon173089350_lark_island). The token is never stored here:
+        <!-- SonarCloud (https://sonarcloud.io, project yon173089350_lark_island). The organization KEY is "larkworld";
+             "yon173089350" is only its display name, and passing it as sonar.organization makes the scanner fail with
+             "Organization with key 'yon173089350' does not exist". The token is never stored here:
              pass it through the SONAR_TOKEN environment variable (or -Dsonar.token=...). -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
-        <sonar.organization>yon173089350</sonar.organization>
+        <sonar.organization>larkworld</sonar.organization>
         <sonar.projectKey>yon173089350_lark_island</sonar.projectKey>
         <sonar.projectName>lark_island</sonar.projectName>
         <!-- Coverage: jacoco:report writes target/site/jacoco/jacoco.xml in every module during verify and the scanner

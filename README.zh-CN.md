@@ -219,6 +219,7 @@ java -jar monitor/target/monitor-1.0.0-runner.jar
 需要了解：
 
 - 免费计划只分析 `main` 分支：本地扫描未提交代码会成为 `main` 的最新分析结果，下一次 CI 在 `main` 上的运行会覆盖它。除了环境变量，也可以用 `-Dsonar.token=<token>` 传 token，但会留在命令历史中。
+- 想在不影响正式项目 `main` 分析的情况下查看未提交代码的结果：在同一组织下再建一个 public 项目（如 `yon173089350_lark_island_scratch`），同样关闭它的 Automatic Analysis，然后用 `SONAR_PROJECT_KEY=yon173089350_lark_island_scratch` 运行 hook 或扫描（会作为 `-Dsonar.projectKey=...` 传入）。这样正式项目只在最终扫描或 CI 时才更新。也可以安装 **SonarQube for VS Code** 扩展并用 Connected Mode 绑定 SonarCloud 项目（免费计划支持；本地问题不会上传云端）以便编码时即时看到问题——覆盖率和 Quality Gate 仍需真实扫描才能得出。
 - 扫描结果可在 SonarCloud 页面查看，也可匿名访问 `https://sonarcloud.io/api/issues/search?componentKeys=yon173089350_lark_island&resolved=false`。修复报告的问题后重新运行 hook 或手动扫描，直到 Quality Gate 通过，再 commit 并 push；CI 会在推送的提交上再跑一次相同扫描。
 
 ### 数据库代码生成
@@ -252,7 +253,7 @@ mvn -Pdatabase-generator -f database_generator/pom.xml mybatis-generator:generat
 ## CI 与代码质量
 
 - `.github/workflows/ci.yml`：push `main` / PR 时在 JDK 25（temurin）上以完整 Git 历史（`fetch-depth: 0`）执行 `mvn -B --no-transfer-progress clean verify`。若存在 `SONAR_TOKEN` 仓库 secret，则同一步改为执行 `clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar`，让扫描与构建处于同一次 Maven 调用中（reactor 内模块可直接从刚构建的 `target/classes` 解析；单独执行 `mvn sonar:sonar` 需先 `mvn install`）。`SONAR_TOKEN` 只映射在该构建步骤上，checkout 与 JDK 安装步骤看不到它；来自 fork 的 PR 拿不到 secret，会退回普通构建。工作流声明 `permissions: contents: read`（作业所需的最小权限）。
-- SonarCloud：项目 `yon173089350_lark_island`、组织 `yon173089350`、服务地址 `https://sonarcloud.io`；全部通过根 `pom.xml` 的 `sonar.*` 属性配置，token 只经 `SONAR_TOKEN` / `-Dsonar.token` 传入（不入库）。插件版本在 `pluginManagement` 中钉住，目标未绑定到任何生命周期阶段。覆盖率按模块读取 `verify` 阶段生成的 JaCoCo XML（`target/site/jacoco/jacoco.xml`）；MyBatis Generator 生成的 `lark/island/database/record` 与 `lark/island/database/mapper` 不参与覆盖率与重复代码检测。
+- SonarCloud：项目 `yon173089350_lark_island`、组织 `larkworld`（组织 *key*；`yon173089350` 只是显示名，填成它会被 scanner 拒绝）、服务地址 `https://sonarcloud.io`；全部通过根 `pom.xml` 的 `sonar.*` 属性配置，token 只经 `SONAR_TOKEN` / `-Dsonar.token` 传入（不入库）。插件版本在 `pluginManagement` 中钉住，目标未绑定到任何生命周期阶段。覆盖率按模块读取 `verify` 阶段生成的 JaCoCo XML（`target/site/jacoco/jacoco.xml`）；MyBatis Generator 生成的 `lark/island/database/record` 与 `lark/island/database/mapper` 不参与覆盖率与重复代码检测。
 - `qodana.yaml`：静态检查使用 JDK 25。
 - `docs/env-check.md`：环境审计与修复记录（P0–P3 问题、验证结果）。
 
