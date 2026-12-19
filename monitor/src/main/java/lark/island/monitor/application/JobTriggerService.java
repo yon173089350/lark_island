@@ -11,10 +11,10 @@ import java.time.ZonedDateTime;
 import java.util.Optional;
 
 /**
- * 应用服务：触发一次任务。
+ * Application service: triggers a job once.
  * <p>
- * 通过仓储在行锁保护下读取聚合，并调用 {@code MonitorJob#claim} 决定是否真正触发，
- * 从而保证多实例部署时同一周期内只有一个实例成功触发。
+ * Loads the aggregate through the repository under a row lock and calls {@code MonitorJob#claim} to decide
+ * whether to actually fire, ensuring that only one instance fires within the same period in a multi-instance deployment.
  */
 @ApplicationScoped
 @Log4j2

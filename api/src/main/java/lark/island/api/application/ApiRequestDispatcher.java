@@ -8,7 +8,7 @@ import lark.island.api.application.port.RequestHandler;
 
 import java.util.Map;
 
-/** 应用服务：按 reqId 路由到对应的请求处理器（CDI bean 命名约定为 {@code <reqId>Service}）。 */
+/** Application service: routes a request to the matching request handler by reqId (CDI bean name convention {@code <reqId>Service}). */
 @ApplicationScoped
 public class ApiRequestDispatcher {
     private static final String HANDLER_SUFFIX = "Service";

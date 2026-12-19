@@ -15,7 +15,7 @@ import java.util.Date;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** REST 入口：POST /api/{reqId}，交由应用层的 {@link ApiRequestDispatcher} 路由处理。 */
+/** REST entry point: POST /api/{reqId}, delegated to {@link ApiRequestDispatcher} in the application layer. */
 @Log4j2
 @Path("/api")
 public class ApiResource {

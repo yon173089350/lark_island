@@ -6,7 +6,7 @@ import lark.island.api.application.port.RequestHandler;
 
 import java.util.Map;
 
-/** 仪表盘请求处理器（对应 POST /api/dashboard，暂为占位实现）。 */
+/** Dashboard request handler (POST /api/dashboard); placeholder implementation for now. */
 @ApplicationScoped
 @Named("dashboardService")
 public class DashboardRequestHandler implements RequestHandler {

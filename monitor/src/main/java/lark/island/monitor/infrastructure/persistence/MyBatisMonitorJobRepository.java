@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-/** {@link MonitorJobRepository} 的 MyBatis 实现。 */
+/** MyBatis implementation of {@link MonitorJobRepository}. */
 @ApplicationScoped
 public class MyBatisMonitorJobRepository implements MonitorJobRepository {
     private final MonitorJobTranslator translator;
@@ -43,7 +43,7 @@ public class MyBatisMonitorJobRepository implements MonitorJobRepository {
             }
             MonitorJob job = translator.toDomain(row);
             if (!work.test(job)) {
-                // 未修改聚合：不提交，session 关闭时自动回滚并释放行锁
+                // Aggregate not modified: do not commit; closing the session rolls back and releases the row lock
                 return Optional.of(false);
             }
             mapper.updateByPrimaryKey(translator.toRecord(job));

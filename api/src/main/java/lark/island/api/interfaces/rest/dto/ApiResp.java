@@ -5,7 +5,7 @@ import lombok.Data;
 
 import java.util.Date;
 
-/** REST 响应体。 */
+/** REST response body. */
 @Data
 @Builder
 public class ApiResp {

@@ -3,7 +3,7 @@ package lark.island.monitor.domain.model;
 import java.util.List;
 import java.util.Objects;
 
-/** 一个任务对应的 Cron 表达式集合（持久化时以 JSON 数组形式存储）。 */
+/** The set of cron expressions of a job (stored as a JSON array when persisted). */
 public record CronSchedule(List<String> expressions) {
     public CronSchedule {
         Objects.requireNonNull(expressions, "expressions must not be null");

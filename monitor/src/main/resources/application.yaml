@@ -7,8 +7,8 @@ quarkus:
     jar:
       type: UBER_JAR
 
-# 数据源配置：MonitorStartupListener 启动时通过 DatasourceSettings 读取并传给 DatastoreFactory.init(...)
-# 生产环境通过环境变量 LARK_DB_URL / LARK_DB_USER / LARK_DB_PASSWORD / LARK_DB_DRIVER 覆盖
+# Datasource settings: read at startup by DatasourceSettings in MonitorStartupListener and passed to DatastoreFactory.init(...)
+# Override in production via the LARK_DB_URL / LARK_DB_USER / LARK_DB_PASSWORD / LARK_DB_DRIVER environment variables
 lark:
   datasource:
     connection-url: ${LARK_DB_URL:jdbc:postgresql://127.0.0.1:5432/lark}

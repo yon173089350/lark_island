@@ -29,7 +29,7 @@
             <groupId>com.zaxxer</groupId>
             <artifactId>HikariCP</artifactId>
         </dependency>
-        <!-- DatastoreFactory 在运行期使用 Log4j2Impl，log4j-api 必须是编译/运行期依赖（不能是 test scope） -->
+        <!-- DatastoreFactory uses Log4j2Impl at runtime, so log4j-api must be a compile/runtime dependency (not test scope) -->
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-api</artifactId>
@@ -44,7 +44,7 @@
             <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- 测试期把 slf4j-api（HikariCP 传递引入）绑定到 log4j2，避免退化为 NOP logger -->
+        <!-- Bind slf4j-api (pulled in transitively by HikariCP) to log4j2 during tests so it does not fall back to the NOP logger -->
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-slf4j2-impl</artifactId>

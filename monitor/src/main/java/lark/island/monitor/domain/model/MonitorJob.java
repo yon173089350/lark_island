@@ -8,9 +8,9 @@ import java.time.ZonedDateTime;
 import java.util.Objects;
 
 /**
- * 监控任务聚合根。
+ * Monitor job aggregate root.
  * <p>
- * 不变式：同一个周期单位（oncePerDuration）内最多成功触发一次，由 {@link #claim(ZonedDateTime)} 保证。
+ * Invariant: at most one successful trigger per period unit (oncePerDuration), enforced by {@link #claim(ZonedDateTime)}.
  */
 public final class MonitorJob {
     private final JobId id;
@@ -30,14 +30,15 @@ public final class MonitorJob {
         this.lastTrigTime = lastTrigTime;
     }
 
-    /** 从持久化数据重建聚合。 */
+    /** Rebuilds the aggregate from persisted data. */
     public static MonitorJob restore(JobId id, CronSchedule schedule, OncePerDuration oncePerDuration,
                                      OffsetDateTime holdStartTime, OffsetDateTime holdEndTime, OffsetDateTime lastTrigTime) {
         return new MonitorJob(id, schedule, oncePerDuration, holdStartTime, holdEndTime, lastTrigTime);
     }
 
     /**
-     * 尝试占用当前周期：本周期内尚未触发时记录触发时间并返回 true；否则保持不变并返回 false。
+     * Attempts to claim the current period: records the trigger time and returns true if the job has not been
+     * triggered in this period yet; otherwise leaves the aggregate unchanged and returns false.
      */
     public boolean claim(ZonedDateTime now) {
         Objects.requireNonNull(now, "now must not be null");
@@ -48,7 +49,7 @@ public final class MonitorJob {
         return true;
     }
 
-    /** 给定时间点是否处于“尚未触发”的状态。 */
+    /** Whether the job is still pending ("not triggered yet") at the given point in time. */
     public boolean isDueAt(ZonedDateTime now) {
         Objects.requireNonNull(now, "now must not be null");
         if (lastTrigTime == null) {
@@ -59,7 +60,7 @@ public final class MonitorJob {
         return !lastTrigTime.atZoneSameInstant(zone).isAfter(periodStart);
     }
 
-    /** 任务所在国家/地区对应的时区。 */
+    /** Time zone of the job's country/region. */
     public ZoneId zoneId() {
         return Objects.requireNonNull(TimeZoneEnum.getZoneId(id.countryRegionCode()),
                 () -> "Unknown time zone for countryRegionCode: " + id.countryRegionCode());

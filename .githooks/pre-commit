@@ -1,0 +1,44 @@
+#!/bin/sh
+#
+# Pre-commit hook: build the working tree and upload the SonarCloud analysis
+# before the commit is created, using the same Maven invocation as
+# .github/workflows/ci.yml.
+#
+# One-time setup per clone:
+#   git config core.hooksPath .githooks
+#   # and set the SonarCloud token as the SONAR_TOKEN user environment variable
+#   # (never commit the token; -Dsonar.token=... also works for manual runs only)
+#
+# Bypass:
+#   - No SONAR_TOKEN in the environment -> the hook exits 0 and the commit proceeds.
+#   - SKIP_SONAR=1 git commit ...      -> explicit bypass for a single commit.
+#
+# Requirements: Git's POSIX shell (Git Bash on Windows), JDK 25, mvn (falls back
+# to ./mvnw). The project must have SonarCloud "Automatic Analysis" disabled,
+# because automatic analysis and CI-based analysis (scanner uploads) are mutually
+# exclusive. A failing Quality Gate fails the hook and blocks the commit.
+set -eu
+
+case "${SKIP_SONAR:-0}" in
+  0) ;;
+  *)
+    echo "pre-commit: SKIP_SONAR is set, skipping the SonarCloud scan."
+    exit 0
+    ;;
+esac
+
+if [ -z "${SONAR_TOKEN:-}" ]; then
+  echo "pre-commit: SONAR_TOKEN is not set, skipping the SonarCloud scan (set it as a user environment variable to enable the check)."
+  exit 0
+fi
+
+if command -v mvn >/dev/null 2>&1; then
+  MVN=mvn
+else
+  MVN=./mvnw
+fi
+
+echo "pre-commit: running clean verify + SonarCloud scan (a failing Quality Gate blocks the commit; bypass with SKIP_SONAR=1)."
+"$MVN" -B --no-transfer-progress clean verify \
+  org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+  -Dsonar.qualitygate.wait=true

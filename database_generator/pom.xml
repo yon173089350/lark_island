@@ -11,7 +11,12 @@
     </parent>
 
     <properties>
-        <mybatis-generator-maven-plugin.version>1.4.2</mybatis-generator-maven-plugin.version>
+        <mybatis-generator-maven-plugin.version>2.0.0</mybatis-generator-maven-plugin.version>
+        <!-- 1.0 is the only release of this plugin. With generator 2.0.0 its model hooks still match the Plugin interface
+             (model*ClassGenerated / modelGetter|SetterMethodGenerated), so @Data/@Builder are added and getters/setters are suppressed,
+             but its clientGenerated(Interface, TopLevelClass, IntrospectedTable) no longer matches the new
+             clientGenerated(Interface, IntrospectedTable), so no @Mapper annotation is added; mappers are registered via
+             DatastoreFactory's addMappers(package), so that is harmless. -->
         <mybatis-generator-lombok-plugin.version>1.0</mybatis-generator-lombok-plugin.version>
     </properties>
 

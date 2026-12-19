@@ -5,18 +5,41 @@ on:
     branches: [ main ]
   pull_request:
 
+# Least privilege: the build only needs to read the repository. The SonarCloud scan
+# authenticates with its own SONAR_TOKEN secret, never with GITHUB_TOKEN.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          # Full history so SonarCloud can use git blame for issue author attribution (avoids the shallow-clone warning)
+          fetch-depth: 0
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
 
-      - name: Build and verify
-        run: mvn -B --no-transfer-progress clean verify
+      # The scan shares one Maven invocation with `verify` so reactor modules resolve from their
+      # freshly built target/classes; a separate `mvn sonar:sonar` call would need `mvn install` first.
+      #
+      # `secrets` cannot be referenced in a step `if`, so the token is mapped on this step only and
+      # its presence is tested in the shell: `secrets.SONAR_TOKEN` is empty when the repository
+      # secret is missing (e.g. pull requests from forks) and the plain build runs. Scoping the
+      # secret to this step keeps it out of the checkout, JDK setup and fallback environments.
+      - name: Build and verify (SonarCloud scan when SONAR_TOKEN is set)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            mvn -B --no-transfer-progress clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          else
+            echo "SONAR_TOKEN is not available (e.g. pull request from a fork); skipping the SonarCloud scan."
+            mvn -B --no-transfer-progress clean verify
+          fi

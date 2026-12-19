@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-/** 测试用内存仓储。 */
+/** In-memory repository for tests. */
 public class InMemoryMonitorJobRepository implements MonitorJobRepository {
     private final Map<JobId, MonitorJob> jobs = new LinkedHashMap<>();
     private int updateCount;

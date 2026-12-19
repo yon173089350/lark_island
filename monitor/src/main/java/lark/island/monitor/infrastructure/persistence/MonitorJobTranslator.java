@@ -13,7 +13,7 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 
-/** MyBatis 行记录（{@link MonitorJobRecord}）与领域聚合（{@link MonitorJob}）之间的翻译器。 */
+/** Translator between the MyBatis row record ({@link MonitorJobRecord}) and the domain aggregate ({@link MonitorJob}). */
 @ApplicationScoped
 public class MonitorJobTranslator {
     private static final Type CRON_LIST_TYPE = new TypeToken<ArrayList<String>>() {
@@ -21,15 +21,16 @@ public class MonitorJobTranslator {
 
     private final Gson gson = new Gson();
 
-    public MonitorJob toDomain(MonitorJobRecord record) {
-        List<String> cronExpressions = gson.fromJson(record.getCronJson(), CRON_LIST_TYPE);
+    public MonitorJob toDomain(MonitorJobRecord row) {
+        // `row` (not `record`): `record` is a restricted identifier in Java (sonar java:S6213)
+        List<String> cronExpressions = gson.fromJson(row.getCronJson(), CRON_LIST_TYPE);
         return MonitorJob.restore(
-                new JobId(record.getJobId(), record.getCountryRegionCode()),
+                new JobId(row.getJobId(), row.getCountryRegionCode()),
                 new CronSchedule(cronExpressions),
-                OncePerDuration.parse(record.getOncePerDuration()),
-                record.getHoldStartTime(),
-                record.getHoldEndTime(),
-                record.getLastTrigTime());
+                OncePerDuration.parse(row.getOncePerDuration()),
+                row.getHoldStartTime(),
+                row.getHoldEndTime(),
+                row.getLastTrigTime());
     }
 
     public MonitorJobRecord toRecord(MonitorJob job) {

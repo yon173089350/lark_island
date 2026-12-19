@@ -1,111 +1,117 @@
 # Lark Island
 
-基于 **Quarkus 3.36.0 / Java 25** 的多模块服务：
+**English** | [简体中文](README.zh-CN.md)
 
-- `monitor`：按数据库中的 Cron 配置调度监控任务（Quarkus Scheduler + MyBatis + PostgreSQL）。
-- `api`：提供 `POST /api/{reqId}` 统一接入端点，按 `reqId` 路由到对应的请求处理器。
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=yon173089350_lark_island&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=yon173089350_lark_island)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=yon173089350_lark_island&metric=coverage)](https://sonarcloud.io/summary/new_code?id=yon173089350_lark_island)
 
-项目按 **DDD（领域驱动设计）** 分层组织：领域模型与用例不依赖框架；持久化、调度等技术细节通过端口（接口）由基础设施层实现，并由 CDI 完成装配。
+A multi-module service built on **Quarkus 4.0.2 / Java 25**:
 
-## 技术栈
+- `monitor`: schedules monitoring jobs from cron configuration stored in the database (Quarkus Scheduler + MyBatis + PostgreSQL).
+- `api`: exposes a single `POST /api/{reqId}` endpoint that routes each request to the matching request handler.
 
-| 类别 | 选型 |
+The project is organized in **DDD (Domain-Driven Design)** layers: the domain model and use cases do not depend on any framework, while persistence, scheduling and other technical details are implemented in the infrastructure layer behind ports (interfaces) and wired together by CDI.
+
+## Tech Stack
+
+| Category | Choice |
 | --- | --- |
-| 语言 / 构建 | Java 25、Maven 多模块、Maven Wrapper（`mvnw`） |
-| 框架 | Quarkus 3.36.0（`quarkus-rest-jsonb`、`quarkus-quartz`、`quarkus-config-yaml`） |
-| 持久化 | MyBatis 3.5.19、HikariCP 7.0.2、PostgreSQL 42.7.11（测试用 H2） |
-| 日志 | Log4j2（`log4j-api` 2.25.4 + `log4j2-jboss-logmanager`，Lombok `@Log4j2`） |
-| 工具 | Lombok 1.18.46、Gson |
-| 测试 | JUnit 5（`quarkus-junit`）、Mockito 5.23.0、JaCoCo 0.8.14 |
+| Language / Build | Java 25, Maven multi-module, Maven Wrapper (`mvnw`) |
+| Framework | Quarkus 4.0.2 (`quarkus-rest-jsonb`, `quarkus-quartz`, `quarkus-config-yaml`) |
+| Persistence | MyBatis 3.6.0, HikariCP 7.0.2, PostgreSQL 42.7.15 (H2 for tests) |
+| Logging | Log4j2 (`log4j-api` 2.26.1 + `log4j2-jboss-logmanager`, Lombok `@Log4j2`) |
+| Tooling | Lombok 1.18.46, Gson |
+| Testing | JUnit 6 (`quarkus-junit`), Mockito 5.24.0, JaCoCo 0.8.14 |
+| Code quality | SonarCloud (`sonar-maven-plugin` 5.9.0.7382), Qodana (`qodana.yaml`) |
 
-## 模块与限界上下文
+## Modules and Bounded Contexts
 
-| 模块 | 限界上下文 / 角色 | 内容 |
+| Module | Bounded context / role | Contents |
 | --- | --- | --- |
-| `api` | 边缘接入上下文（入站适配器） | REST 资源、请求分发应用服务、请求处理器端口与实现 |
-| `monitor` | 监控调度上下文（核心域） | 任务聚合与值对象、仓储/调度端口、触发与注册用例、MyBatis/Quarkus 适配器 |
-| `database` | 持久化基础设施（共享） | `monitor_job` 表行记录 `MonitorJobRecord`、MyBatis Mapper 接口与 XML、`DatastoreFactory` |
-| `util` | 共享内核 | `TimeZoneEnum`（国家/地区代码 → 时区） |
-| `database_generator` | 开发期工具 | MyBatis Generator 配置，默认不参与构建，由 `database-generator` profile 启用 |
+| `api` | Edge context (inbound adapter) | REST resource, request dispatcher application service, request handler port and implementation |
+| `monitor` | Monitoring & scheduling context (core domain) | Job aggregate and value objects, repository/scheduler ports, trigger and registration use cases, MyBatis/Quarkus adapters |
+| `database` | Persistence infrastructure (shared) | `monitor_job` row record `MonitorJobRecord`, MyBatis mapper interface and XML, `DatastoreFactory` |
+| `util` | Shared kernel | `TimeZoneEnum` (country/region code → time zone) |
+| `database_generator` | Development-time tool | MyBatis Generator configuration; excluded from the default build, enabled via the `database-generator` profile |
 
-## DDD 分层与依赖规则
+## DDD Layers and Dependency Rules
 
 ```
-interfaces (REST / 启动入口)
+interfaces (REST / startup entry points)
       │
       ▼
-application (用例、端口) ──────▶ domain (聚合、值对象、仓储端口)
+application (use cases, ports) ──────▶ domain (aggregates, value objects, repository ports)
       ▲                                   ▲
-      │                                   │ 实现端口（依赖倒置）
-infrastructure (MyBatis、Quarkus Scheduler、配置、启动装配)
+      │                                   │ implements ports (dependency inversion)
+infrastructure (MyBatis, Quarkus Scheduler, config, startup wiring)
 ```
 
-- `domain`：纯 Java，只依赖 JDK 与共享内核 `util`，不依赖 Quarkus/MyBatis/Lombok。
-- `application`：编排用例，依赖 `domain` 的模型与端口接口，不关心具体技术实现。
-- `infrastructure`：实现 `domain`/`application` 定义的端口，承载框架细节（MyBatis、Quarkus Scheduler、MicroProfile Config）。
-- `interfaces`：最外层入口，只做协议转换（HTTP、启动事件），调用 `application` 服务。
+- `domain`: plain Java, depends only on the JDK and the shared kernel `util`; no Quarkus/MyBatis/Lombok.
+- `application`: orchestrates use cases against the `domain` model and port interfaces; unaware of concrete technologies.
+- `infrastructure`: implements the ports defined by `domain`/`application` and hosts framework details (MyBatis, Quarkus Scheduler, MicroProfile Config).
+- `interfaces`: outermost entry points; only translate protocols (HTTP, startup events) and call `application` services.
 
-## 目录结构（核心）
+## Directory Layout (Core)
 
 ```
 monitor/src/main/java/lark/island/monitor
 ├── domain
-│   ├── model              MonitorJob（聚合根）、JobId、CronSchedule、OncePerDuration
-│   └── repository         MonitorJobRepository（仓储端口）
+│   ├── model              MonitorJob (aggregate root), JobId, CronSchedule, OncePerDuration
+│   └── repository         MonitorJobRepository (repository port)
 ├── application
-│   ├── JobRegistrationService   启动时注册全部 Cron 调度
-│   ├── JobTriggerService        在行锁保护下触发一次任务
-│   └── port/JobScheduler       调度器端口
+│   ├── JobRegistrationService   registers all cron schedules at startup
+│   ├── JobTriggerService        triggers a job under a row lock
+│   └── port/JobScheduler       scheduler port
 └── infrastructure
-    ├── persistence        MyBatisMonitorJobRepository、MonitorJobTranslator
+    ├── persistence        MyBatisMonitorJobRepository, MonitorJobTranslator
     ├── scheduling         QuarkusJobScheduler
     ├── config             DatasourceSettings
     └── startup            MonitorStartupListener
 
 api/src/main/java/lark/island/api
 ├── application
-│   ├── ApiRequestDispatcher     按 reqId 路由
-│   ├── handler                  DashboardRequestHandler（@Named("dashboardService")）
-│   └── port/RequestHandler      请求处理器端口
-└── interfaces/rest              ApiResource（POST /api/{reqId}）、dto/ApiResp
+│   ├── ApiRequestDispatcher     routes by reqId
+│   ├── handler                  DashboardRequestHandler (@Named("dashboardService"))
+│   └── port/RequestHandler      request handler port
+└── interfaces/rest              ApiResource (POST /api/{reqId}), dto/ApiResp
 
 database/src/main/java/lark/island/database
-├── record/MonitorJobRecord      表行记录（持久化模型）
-├── mapper/MonitorJobMapper       MyBatis Mapper（XML 在 resources/lark/island/database/mapper）
-└── util/DatastoreFactory        SqlSessionFactory / 连接池引导
+├── record/MonitorJobRecord      table row record (persistence model)
+├── mapper/MonitorJobMapper      MyBatis mapper (XML under resources/lark/island/database/mapper)
+└── util/DatastoreFactory        SqlSessionFactory / connection pool bootstrap
 ```
 
-## monitor：监控调度上下文
+## monitor: Monitoring & Scheduling Context
 
-### 领域模型
+### Domain Model
 
-- **`MonitorJob`（聚合根）**：持有 `JobId`、`CronSchedule`、`OncePerDuration`、`holdStartTime`/`holdEndTime`、`lastTrigTime`。
-  - `claim(now)`：尝试占用当前周期——本周期内尚未触发则记录 `lastTrigTime = now` 并返回 `true`，否则返回 `false`。
-  - `isDueAt(now)`：`lastTrigTime` 为空，或 `lastTrigTime` 不晚于 `now` 在任务时区内按周期截断后的起点（即本周期尚未触发）。
-  - `zoneId()`：由 `countryRegionCode` 经 `TimeZoneEnum` 解析时区，未知代码直接抛异常。
-- **`JobId`（值对象）**：`jobId + countryRegionCode`，提供日志标签 `jobA-HK` 与调度器任务名 `jobA_HK_0`。
-- **`CronSchedule`（值对象）**：非空、非空白 Cron 表达式列表（持久化为 JSON 数组）。
-- **`OncePerDuration`（值对象）**：周期单位（`MINUTES`/`HOURS`/`DAYS` 等 `ChronoUnit`），提供当前周期起点计算。
+- **`MonitorJob` (aggregate root)**: holds `JobId`, `CronSchedule`, `OncePerDuration`, `holdStartTime`/`holdEndTime`, `lastTrigTime`.
+  - `claim(now)`: tries to claim the current period — if the job has not been triggered in this period, records `lastTrigTime = now` and returns `true`; otherwise returns `false`.
+  - `isDueAt(now)`: true when `lastTrigTime` is null, or when `lastTrigTime` is not later than the start of the period containing `now` in the job's time zone (i.e. the current period has not been triggered yet).
+  - `zoneId()`: resolves the time zone from `countryRegionCode` via `TimeZoneEnum`; unknown codes throw.
+- **`JobId` (value object)**: `jobId + countryRegionCode`; provides the log label `jobA-HK` and the scheduler job name `jobA_HK_0`.
+- **`CronSchedule` (value object)**: a non-null, non-blank list of cron expressions (persisted as a JSON array).
+- **`OncePerDuration` (value object)**: period unit (a `ChronoUnit` such as `MINUTES`/`HOURS`/`DAYS`); computes the start of the current period.
 
-### 端口与适配器
+### Ports and Adapters
 
-| 端口（定义于内层） | 适配器（基础设施层） | 说明 |
+| Port (defined in the inner layers) | Adapter (infrastructure) | Notes |
 | --- | --- | --- |
-| `domain.repository.MonitorJobRepository` | `MyBatisMonitorJobRepository` | `findAll()`；`executeLocked(jobId, work)` 在单个事务中执行 `SELECT ... FOR UPDATE SKIP LOCKED`，`work` 返回 `true` 时写回并提交，否则回滚释放行锁；未找到返回 `Optional.empty()` |
-| `application.port.JobScheduler` | `QuarkusJobScheduler` | 把任务注册到 Quarkus `Scheduler`，并暴露已注册任务描述 |
+| `domain.repository.MonitorJobRepository` | `MyBatisMonitorJobRepository` | `findAll()`; `executeLocked(jobId, work)` runs `SELECT ... FOR UPDATE SKIP LOCKED` in a single transaction, writes back and commits when `work` returns `true`, otherwise rolls back to release the row lock; returns `Optional.empty()` when the job is not found |
+| `application.port.JobScheduler` | `QuarkusJobScheduler` | Registers jobs with the Quarkus `Scheduler` and exposes descriptions of the registered jobs |
 
-`MonitorJobTranslator` 负责 MyBatis 行记录 `MonitorJobRecord` 与领域聚合 `MonitorJob` 的双向转换（包括 `cron_json` ↔ `CronSchedule` 的 Gson 解析/序列化）。领域模型不认识 MyBatis 生成的类，行记录也不会外泄到用例层。
+`MonitorJobTranslator` converts bidirectionally between the MyBatis row record `MonitorJobRecord` and the domain aggregate `MonitorJob` (including Gson parsing/serialization of `cron_json` ↔ `CronSchedule`). The domain model knows nothing about MyBatis-generated classes, and row records never leak into the use-case layer.
 
-### 应用服务
+### Application Services
 
-- **`JobRegistrationService.registerAll()`**：读取全部任务，为每个 Cron 表达式注册一个调度任务（命名 `jobId_countryRegionCode_index`），到期时调用 `JobTriggerService.trigger(jobId)`。
-- **`JobTriggerService.trigger(jobId)`**：在 `repository.executeLocked` 行锁保护下调用 `job.claim(now)`；多实例部署时，同一周期只有一个实例能成功占用并写回 `last_trig_time`。时间源通过构造器注入 `Clock`，便于测试固定时间。
+- **`JobRegistrationService.registerAll()`**: loads all jobs and registers one scheduled job per cron expression (named `jobId_countryRegionCode_index`); when due, it calls `JobTriggerService.trigger(jobId)`.
+- **`JobTriggerService.trigger(jobId)`**: calls `job.claim(now)` under the row lock provided by `repository.executeLocked`; in a multi-instance deployment, only one instance can claim the same period and write back `last_trig_time`. The time source is a `Clock` injected via the constructor so tests can fix the time.
 
-### 启动装配
+### Startup Wiring
 
-`MonitorStartupListener` 监听 `StartupEvent`：先通过 `DatasourceSettings.load()` 读取数据源配置并调用 `DatastoreFactory.init(...)`，再执行 `JobRegistrationService.registerAll()`。`application.yaml` 中设置 `quarkus.scheduler.start-mode: FORCED`，保证调度器在启动事件时已就绪。
+`MonitorStartupListener` observes `StartupEvent`: it loads the datasource settings via `DatasourceSettings.load()` and calls `DatastoreFactory.init(...)`, then runs `JobRegistrationService.registerAll()`. `application.yaml` sets `quarkus.scheduler.start-mode: FORCED` so the scheduler is ready when the startup event fires.
 
-### 数据库表 `monitor_job`
+### Database Table `monitor_job`
 
 ```sql
 CREATE TABLE monitor_job
@@ -120,25 +126,25 @@ CREATE TABLE monitor_job
 );
 ```
 
-## api：边缘接入上下文
+## api: Edge Context
 
-- 端点：`POST /api/{reqId}`（`ApiResource`）。请求头转为单值 Map 后交给 `ApiRequestDispatcher`。
-- 路由约定：`ApiRequestDispatcher` 按 `<reqId>Service` 的 CDI bean 名查找 `RequestHandler` 实现：
-  - `POST /api/dashboard` → `@Named("dashboardService") DashboardRequestHandler`（当前为占位实现，返回 `null`）。
-- 响应体 `ApiResp`：`{ "timestamp": ..., "error": ..., "context": ... }`；处理器抛出的任何异常会被记录日志并以 `400 Bad Request` 返回，`error` 为异常消息。
-- 新增处理器：在 `api/application/handler` 下实现 `RequestHandler`，标注 `@ApplicationScoped` 与 `@Named("<reqId>Service")` 即可，无需修改 `ApiResource`。
+- Endpoint: `POST /api/{reqId}` (`ApiResource`). Request headers are flattened into a single-valued map and handed to `ApiRequestDispatcher`.
+- Routing convention: `ApiRequestDispatcher` looks up a `RequestHandler` implementation by the CDI bean name `<reqId>Service`:
+  - `POST /api/dashboard` → `@Named("dashboardService") DashboardRequestHandler` (currently a placeholder returning `null`).
+- Response body `ApiResp`: `{ "timestamp": ..., "error": ..., "context": ... }`; any exception thrown by a handler is logged and returned as `400 Bad Request` with the exception message in `error`.
+- Adding a handler: implement `RequestHandler` under `api/application/handler` and annotate it with `@ApplicationScoped` and `@Named("<reqId>Service")`; `ApiResource` needs no changes.
 
 ## database / util / database_generator
 
-- `database`：持久化基础设施。`MonitorJobRecord` 是 `monitor_job` 的行记录（`@Data @Builder`），`MonitorJobMapper` 提供 `selectByPrimaryKey`、`selectByPrimaryKeySkipLocked`、`selectAll`、`updateByPrimaryKey`。`DatastoreFactory` 负责 HikariCP 连接池与 MyBatis `SqlSessionFactory` 初始化（`init(url, user, pwd, driver)`，并提供读取系统属性的无参 `init()` 供测试使用）。
-- `util`：共享内核，仅含 `TimeZoneEnum`（`HK → Asia/Hong_Kong`、`UK → Europe/London`）。
-- `database_generator`：MyBatis Generator（`MyBatis3Simple` + Lombok 插件）。配置指向 `lark.island.database.record` 包与 `domainObjectName="MonitorJobRecord"`，生成结果与仓库中的行记录/Mapper 保持一致。重新生成后请检查生成的 Mapper 方法是否仍覆盖 `skip locked` 查询（该语句为手工维护，生成后需补回/保留）。
+- `database`: persistence infrastructure. `MonitorJobRecord` is the row record for `monitor_job` (`@Data @Builder`); `MonitorJobMapper` provides `selectByPrimaryKey`, `selectByPrimaryKeySkipLocked`, `selectAll` and `updateByPrimaryKey`. `DatastoreFactory` initializes the HikariCP pool and the MyBatis `SqlSessionFactory` (`init(url, user, pwd, driver)`, plus a no-arg `init()` that reads system properties for tests).
+- `util`: shared kernel containing only `TimeZoneEnum` (`HK → Asia/Hong_Kong`, `UK → Europe/London`).
+- `database_generator`: MyBatis Generator 2.0.0 (`MyBatis3Simple` + Lombok plugin). The configuration uses the 2.0.0 element names `modelGenerator` / `clientGenerator` and targets package `lark.island.database.record` with `domainObjectName="MonitorJobRecord"`, so generated code matches the row record/mapper in the repository. After regenerating, verify that the mapper still covers the `skip locked` query (that statement is hand-maintained and must be restored/kept after generation).
 
-## 配置
+## Configuration
 
-### monitor 数据源
+### monitor Datasource
 
-读取优先级：**`lark.datasource.*`（Quarkus 配置 / 环境变量）> JVM 系统属性**。`application.yaml` 提供默认值：
+Resolution order: **`lark.datasource.*` (Quarkus config / environment variables) > JVM system properties**. `application.yaml` provides the defaults:
 
 ```yaml
 lark:
@@ -149,14 +155,14 @@ lark:
     driver-class: ${LARK_DB_DRIVER:org.postgresql.Driver}
 ```
 
-| 环境变量 | 配置键 | 说明 |
+| Environment variable | Config key | Description |
 | --- | --- | --- |
 | `LARK_DB_URL` | `lark.datasource.connection-url` | JDBC URL |
-| `LARK_DB_USER` | `lark.datasource.user-id` | 用户名 |
-| `LARK_DB_PASSWORD` | `lark.datasource.password` | 密码（默认空） |
-| `LARK_DB_DRIVER` | `lark.datasource.driver-class` | JDBC 驱动类 |
+| `LARK_DB_USER` | `lark.datasource.user-id` | Username |
+| `LARK_DB_PASSWORD` | `lark.datasource.password` | Password (empty by default) |
+| `LARK_DB_DRIVER` | `lark.datasource.driver-class` | JDBC driver class |
 
-仅当上述配置缺失或为空时，才回退到 JVM 系统属性（例如本地测试或未加载 `application.yaml` 时）：
+Only when the values above are missing or blank does it fall back to JVM system properties (e.g. local tests or when `application.yaml` is not loaded):
 
 ```properties
 connectionURL=jdbc:h2:mem:test
@@ -165,68 +171,98 @@ password=sa
 driverClass=org.h2.Driver
 ```
 
-## 构建与运行
+## Build and Run
 
-前置：JDK 25、Maven 3.9+（或使用仓库自带的 `mvnw` / `mvnw.cmd`）。
+Prerequisites: JDK 25 and Maven 3.9+ (or the bundled `mvnw` / `mvnw.cmd`).
 
 ```bash
-# 全量构建 + 单元测试 + JaCoCo 覆盖率报告（verify 阶段生成 target/site/jacoco/index.html）
+# Full build + unit tests + JaCoCo coverage report (verify phase writes target/site/jacoco/index.html)
 mvn -B clean verify
-mvn -o -B clean verify          # 离线模式
+mvn -o -B clean verify          # offline mode
 
-# 本地开发运行（先安装依赖模块到本地仓库，再进入 dev 模式）
+# Optional: SonarCloud scan after the build (needs a SonarCloud token in SONAR_TOKEN, or -Dsonar.token=...)
+mvn -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+
+# Local development (install dependency modules into the local repository first, then start dev mode)
 mvn -B install -DskipTests
 mvn -pl api quarkus:dev
 mvn -pl monitor quarkus:dev
 
-# 运行构建产物
+# Run the built artifacts
 java -jar api/target/api-1.0.0-runner.jar
 java -jar monitor/target/monitor-1.0.0-runner.jar
 ```
 
-### 数据库代码生成
+### Local SonarCloud Scan (Before Commit)
 
-`database_generator` 默认不参与构建，需通过 `database-generator` profile 启用，并依赖本地 PostgreSQL（库名 `lark`）：
+The scan reuses the CI Maven invocation, so compilation, tests (JaCoCo XML) and the upload happen in one reactor run. One-time setup:
+
+1. In SonarCloud, create a token under **My account > Access Tokens > Personal Tokens** (or a project token) and store it as a *user* environment variable — it is never written to the repository:
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable('SONAR_TOKEN', '<token>', 'User')   # reopen the terminal afterwards
+   ```
+
+2. Open the project's **Administration > Analysis Method** and switch **Automatic Analysis** off. Automatic analysis and CI-based analysis are mutually exclusive; while it is on, scanner uploads (local and CI) fail.
+
+3. Either let the pre-commit hook run the check or invoke the scan manually:
+
+   ```powershell
+   git config core.hooksPath .githooks   # once per clone, enables .githooks/pre-commit
+
+   # manual run (equivalent to the hook and to the CI step)
+   mvn -B --no-transfer-progress clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.qualitygate.wait=true
+   ```
+
+`.githooks/pre-commit` exits 0 when `SONAR_TOKEN` is empty (contributors and forks are unaffected) and can be bypassed for one commit with `SKIP_SONAR=1 git commit ...`. It runs `mvn` (falling back to `./mvnw`) through Git's POSIX shell (Git Bash on Windows). With `-Dsonar.qualitygate.wait=true` a failing Quality Gate fails the build and blocks the commit, which is the point of scanning early.
+
+Things to know:
+
+- The Free plan only analyses the `main` branch, so a local scan of a dirty working tree becomes the latest analysis of `main`; the next CI run on `main` overwrites it. Passing `-Dsonar.token=<token>` on the command line is an alternative to the environment variable, but it ends up in the shell history.
+- Results are listed in the SonarCloud UI or anonymously through `https://sonarcloud.io/api/issues/search?componentKeys=yon173089350_lark_island&resolved=false`. Fix the reported issues, rerun the hook or the manual scan until the Quality Gate passes, then commit and push; CI repeats the same scan on the pushed commit.
+
+### Database Code Generation
+
+`database_generator` is excluded from the default build; enable it through the `database-generator` profile. It requires a local PostgreSQL instance (database name `lark`):
 
 ```bash
 cp database_generator/src/main/resources/jdbc.properties.example database_generator/src/main/resources/jdbc.properties
-# 编辑 jdbc.properties 填入真实密码（该文件已被 .gitignore 忽略，不要提交）
+# Edit jdbc.properties and fill in the real password (the file is ignored by .gitignore; never commit it)
 
 mvn -Pdatabase-generator -f database_generator/pom.xml mybatis-generator:generate
 ```
 
-生成模型输出到 `database/src/main/java/lark/island/database/record`（类名 `MonitorJobRecord`），Mapper 输出到 `lark.island.database.mapper`。`selectByPrimaryKeySkipLocked`（`FOR UPDATE SKIP LOCKED`）需在生成后保留/核对。
+Generated models are written to `database/src/main/java/lark/island/database/record` (class `MonitorJobRecord`) and the mapper to `lark.island.database.mapper`. `selectByPrimaryKeySkipLocked` (`FOR UPDATE SKIP LOCKED`) must be kept/verified after generation.
 
-## 测试
+## Tests
 
-| 模块 | 测试类 | 覆盖内容 |
+| Module | Test class | Coverage |
 | --- | --- | --- |
-| `database` | `DatastoreFactoryTest` | H2 建表 + Mapper 查询/更新/SkipLocked 语句 |
-| `monitor` | `MonitorJobTest`（8） | 聚合 `claim`/`isDueAt` 周期规则、值对象校验与命名 |
-| `monitor` | `JobTriggerServiceTest`（3） | 固定 `Clock` 下首次触发、同周期跳过、任务不存在 |
-| `monitor` | `JobRegistrationServiceTest`（3） | 每个 Cron 注册一个任务、任务回调经 `JobTriggerService` 触发 |
-| `monitor` | `MyBatisMonitorJobRepositoryTest`（4） | H2 集成：行记录 ↔ 聚合映射、`executeLocked` 提交/回滚/未找到 |
-| `api` | `ApiResourceTest`（2） | 成功返回 200 + `ApiResp`；异常返回 400 + `error` |
-| `api` | `ApiRequestDispatcherTest`（1） | 按 `<reqId>Service` 选择处理器并委派 |
-| `api` | `DashboardRequestHandlerTest`（5） | 占位处理器各种入参返回 `null` |
+| `database` | `DatastoreFactoryTest` | H2 table creation + mapper query/update/SkipLocked statement |
+| `monitor` | `MonitorJobTest` (8) | Aggregate `claim`/`isDueAt` period rules, value object validation and naming |
+| `monitor` | `JobTriggerServiceTest` (3) | First trigger with a fixed `Clock`, same-period skip, job not found |
+| `monitor` | `JobRegistrationServiceTest` (3) | One scheduled job per cron expression; callback goes through `JobTriggerService` |
+| `monitor` | `MyBatisMonitorJobRepositoryTest` (4) | H2 integration: row record ↔ aggregate mapping, `executeLocked` commit/rollback/not-found |
+| `api` | `ApiResourceTest` (2) | 200 + `ApiResp` on success; 400 + `error` on exception |
+| `api` | `ApiRequestDispatcherTest` (1) | Selects the handler by `<reqId>Service` and delegates |
+| `api` | `DashboardRequestHandlerTest` (5) | Placeholder handler returns `null` for every kind of input |
 
-共 27 个测试，`mvn -B clean verify` 全部通过（离线模式同样通过）。Mockito 通过根 `pom.xml` 中 surefire 的 `-javaagent` 运行，JaCoCo 通过 `@{argLine}` 注入，二者共存。
+27 tests in total; `mvn -B clean verify` passes completely. Mockito runs through the surefire `-javaagent` configured in `api/pom.xml` (the only module whose tests use Mockito), and JaCoCo is injected via `@{argLine}`; the two coexist.
 
-## CI 与代码质量
+## CI and Code Quality
 
-- `.github/workflows/ci.yml`：push `main` / PR 时在 JDK 25（temurin）上执行 `mvn -B --no-transfer-progress clean verify`。
-- `qodana.yaml`：静态检查使用 JDK 25。
-- `docs/env-check.md`：环境审计与修复记录（P0–P3 问题、验证结果）。
+- `.github/workflows/ci.yml`: on push to `main` / pull requests, runs `mvn -B --no-transfer-progress clean verify` on JDK 25 (temurin) with full git history (`fetch-depth: 0`). When the `SONAR_TOKEN` repository secret is present the same step runs `clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar` instead, so the scan shares one Maven invocation with the build (reactor modules resolve from their freshly built `target/classes`; a standalone `mvn sonar:sonar` would need `mvn install` first). `SONAR_TOKEN` is mapped on that build step only, so the checkout and JDK setup steps never see it; pull requests from forks receive no secret and fall back to the plain build. The workflow declares `permissions: contents: read` (the only scope the job needs).
+- SonarCloud: project `yon173089350_lark_island`, organization `yon173089350`, host `https://sonarcloud.io`; all of it is configured by `sonar.*` properties in the root `pom.xml` and the token is only ever passed via `SONAR_TOKEN` / `-Dsonar.token` (never committed). The plugin version is pinned in `pluginManagement` and the goal is not bound to any phase. Coverage is read per module from the JaCoCo XML report written during `verify` (`target/site/jacoco/jacoco.xml`); the MyBatis Generator output under `lark/island/database/record` and `lark/island/database/mapper` is excluded from coverage and copy-paste detection.
+- `qodana.yaml`: static analysis uses JDK 25.
+- `docs/env-check.md`: environment audit and fix log (Chinese-language document; P0–P3 findings and verification results).
 
-## 约定与注意事项
+## Conventions and Notes
 
-- **依赖方向**：`domain` 不得引入 Quarkus/MyBatis/Lombok；`application` 只依赖 `domain` 与端口；框架相关代码放 `infrastructure`；HTTP/启动入口放 `interfaces` 或对应 `startup` 包。
-- **行记录 vs 领域模型**：不要把 `database.record.*` 直接传入用例层，统一经 `MonitorJobTranslator` 转换。
-- **surefire `argLine`**：必须保留 `@{argLine}` 以承接 JaCoCo 注入，否则覆盖率数据与 Mockito agent 会失效。
-- **版本属性**：根 `pom.xml` 中 `log4j.version`（与 `quarkus-bom` 托管版本对齐）与 `mockito.version`（高于 BOM 托管版本以兼容 JDK 25）升级 Quarkus 时需同步评估。
-- **凭据安全**：`jdbc.properties` 已从版本库移除并加入 `.gitignore`；生产环境使用 `LARK_DB_*` 环境变量注入密码。若真实密码曾进入 Git 历史，请立即轮换。
-- **模型字段**：`holdStartTime`/`holdEndTime` 已保留在聚合与行记录中，当前触发规则仅使用 `oncePerDuration` 与 `lastTrigTime`。
-- **未覆盖项**：monitor 数据源启动装配尚无 `@QuarkusTest`；`DashboardRequestHandler` 为占位实现，后续接入真实查询用例。
-
-
+- **Dependency direction**: `domain` must not depend on Quarkus/MyBatis/Lombok; `application` depends only on `domain` and ports; framework-specific code belongs in `infrastructure`; HTTP/startup entry points belong in `interfaces` or the corresponding `startup` package.
+- **Row records vs domain model**: never pass `database.record.*` into the use-case layer; always convert through `MonitorJobTranslator`.
+- **surefire `argLine`**: the Mockito `-javaagent` lives in `api/pom.xml` only, because a root-level `argLine` would also point modules that do not declare `mockito-core` (e.g. `database`) at a jar that may not be present yet. Keep `@{argLine}` in it to pass through the JaCoCo injection, otherwise coverage data and the Mockito agent stop working.
+- **Version properties**: `log4j.version` and `mockito.version` in the root `pom.xml` are aligned with the versions managed by `quarkus-bom` (4.0.2: log4j-api 2.26.1, mockito-core 5.24.0); `mockito.version` stays pinned because the surefire `-javaagent` path uses it. Re-evaluate them when upgrading Quarkus.
+- **Credential security**: `jdbc.properties` has been removed from version control and added to `.gitignore`; inject the password via the `LARK_DB_*` environment variables in production. If a real password ever entered Git history, rotate it immediately.
+- **Model fields**: `holdStartTime`/`holdEndTime` are kept in both the aggregate and the row record; the current trigger rule only uses `oncePerDuration` and `lastTrigTime`.
+- **Not yet covered**: there is no `@QuarkusTest` for the monitor datasource startup wiring; `DashboardRequestHandler` is a placeholder awaiting a real query use case.
 

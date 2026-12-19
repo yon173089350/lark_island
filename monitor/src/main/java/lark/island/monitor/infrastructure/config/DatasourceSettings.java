@@ -3,10 +3,10 @@ package lark.island.monitor.infrastructure.config;
 import org.eclipse.microprofile.config.ConfigProvider;
 
 /**
- * 数据源连接参数。
+ * Datasource connection settings.
  * <p>
- * 优先读取 Quarkus 配置（application.yaml / 环境变量 LARK_DB_*），缺失或为空时回退到 JVM 系统属性
- * （-DconnectionURL=... -DuserId=... -Dpassword=... -DdriverClass=...）。
+ * Reads Quarkus config first (application.yaml / LARK_DB_* environment variables) and falls back to JVM system
+ * properties when a value is missing or blank (-DconnectionURL=... -DuserId=... -Dpassword=... -DdriverClass=...).
  */
 public record DatasourceSettings(String connectionUrl, String userId, String password, String driverClass) {
 

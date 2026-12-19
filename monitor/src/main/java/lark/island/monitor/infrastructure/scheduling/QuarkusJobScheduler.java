@@ -7,7 +7,7 @@ import lark.island.monitor.application.port.JobScheduler;
 
 import java.util.List;
 
-/** {@link JobScheduler} 的 Quarkus Scheduler 实现。 */
+/** Quarkus Scheduler implementation of {@link JobScheduler}. */
 @ApplicationScoped
 public class QuarkusJobScheduler implements JobScheduler {
     private final Scheduler scheduler;

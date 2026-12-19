@@ -18,12 +18,13 @@
                         userId="lark"
                         password="${jdbc.password}"/>
 
-        <javaModelGenerator targetPackage="lark.island.database.record" targetProject="../database/src/main/java"/>
+        <!-- MyBatis Generator 2.0.0 renamed javaModelGenerator/javaClientGenerator to modelGenerator/clientGenerator (old names are deprecated) -->
+        <modelGenerator targetPackage="lark.island.database.record" targetProject="../database/src/main/java"/>
 
         <sqlMapGenerator targetPackage="lark.island.database.mapper" targetProject="../database/src/main/resources"/>
 
-        <javaClientGenerator type="XMLMAPPER" targetPackage="lark.island.database.mapper"
-                             targetProject="../database/src/main/java"/>
+        <clientGenerator type="XMLMAPPER" targetPackage="lark.island.database.mapper"
+                         targetProject="../database/src/main/java"/>
 
         <table tableName="monitor_job" domainObjectName="MonitorJobRecord" enableDeleteByExample="false"
                enableDeleteByPrimaryKey="false" enableInsert="false">

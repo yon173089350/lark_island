@@ -3,18 +3,19 @@ package lark.island.api.application.port;
 import java.util.Map;
 
 /**
- * 请求处理器端口。
+ * Request handler port.
  * <p>
- * 每个实现都以 CDI bean 名注册，命名约定为 {@code <reqId>Service}，由 {@code ApiRequestDispatcher} 按 reqId 路由。
+ * Each implementation is registered under a CDI bean name following the {@code <reqId>Service} convention
+ * and is routed by {@code ApiRequestDispatcher} based on the reqId.
  */
 public interface RequestHandler {
 
     /**
-     * 处理一次请求。
+     * Handles a single request.
      *
-     * @param headers 请求头（单值化）
-     * @param request 请求体
-     * @return 响应上下文
+     * @param headers request headers (single-valued)
+     * @param request request body
+     * @return response context
      */
     Object handle(Map<String, String> headers, Object request);
 }

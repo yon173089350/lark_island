@@ -4,7 +4,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
-/** “每个周期只触发一次”的周期单位值对象，对应 once_per_duration（如 MINUTES / HOURS / DAYS）。 */
+/** Period unit value object for "fire once per period", mapped to once_per_duration (e.g. MINUTES / HOURS / DAYS). */
 public record OncePerDuration(ChronoUnit unit) {
     public OncePerDuration {
         Objects.requireNonNull(unit, "unit must not be null");
@@ -18,7 +18,7 @@ public record OncePerDuration(ChronoUnit unit) {
         }
     }
 
-    /** 当前时间所在周期的起点。 */
+    /** Start of the period that contains the given time. */
     public ZonedDateTime startOfCurrentPeriod(ZonedDateTime now) {
         return now.truncatedTo(unit);
     }

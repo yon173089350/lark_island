@@ -1,5 +1,7 @@
-# 脚本类文件固定换行，避免 Windows/Linux 混合协作时的 CRLF 问题
+# Pin line endings for script files to avoid CRLF issues in mixed Windows/Linux collaboration
 *.cmd text eol=crlf
 *.bat text eol=crlf
 *.sh text eol=lf
 mvnw text eol=lf
+# Git hooks are POSIX shell scripts executed by Git's own sh (Git Bash on Windows)
+.githooks/* text eol=lf
