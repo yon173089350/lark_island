@@ -3,7 +3,6 @@
 [English](README.md) | **简体中文**
 
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=yon173089350_lark_island&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=yon173089350_lark_island)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=yon173089350_lark_island&metric=coverage)](https://sonarcloud.io/summary/new_code?id=yon173089350_lark_island)
 
 基于 **Quarkus 4.0.2 / Java 25** 的多模块服务：
 
@@ -22,7 +21,7 @@
 | 日志 | Log4j2（`log4j-api` 2.26.1 + `log4j2-jboss-logmanager`，Lombok `@Log4j2`） |
 | 工具 | Lombok 1.18.46、Gson |
 | 测试 | JUnit 6（`quarkus-junit`）、Mockito 5.24.0、JaCoCo 0.8.14 |
-| 代码质量 | SonarCloud（`sonar-maven-plugin` 5.9.0.7382）、Qodana（`qodana.yaml`） |
+| 代码质量 | SonarCloud（Automatic Analysis，无 scanner / token）、Qodana（`qodana.yaml`） |
 
 ## 模块与限界上下文
 
@@ -180,9 +179,6 @@ driverClass=org.h2.Driver
 mvn -B clean verify
 mvn -o -B clean verify          # 离线模式
 
-# 可选：构建完成后执行 SonarCloud 扫描（需在 SONAR_TOKEN 中提供 SonarCloud token，或用 -Dsonar.token=...）
-mvn -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-
 # 本地开发运行（先安装依赖模块到本地仓库，再进入 dev 模式）
 mvn -B install -DskipTests
 mvn -pl api quarkus:dev
@@ -193,34 +189,24 @@ java -jar api/target/api-1.0.0-runner.jar
 java -jar monitor/target/monitor-1.0.0-runner.jar
 ```
 
-### 本地 SonarCloud 扫描（commit 前）
+### pre-commit hook 与 SonarCloud 分析
 
-扫描沿用 CI 的同一次 Maven 调用，因此编译、测试（生成 JaCoCo XML）与上传在一次 reactor 构建内完成。一次性配置：
+SonarCloud 使用 **Automatic Analysis（自动分析）**：SonarQube Cloud 在每次 push 到 `main` 以及 pull request 时直接读取 GitHub 上的代码完成分析。构建过程不做任何上传，因此本地和 GitHub 都不需要 token——CI 工作流和 hook 都不与 SonarCloud 通信。Automatic Analysis 与 CI 扫描（scanner 上传）互斥，开启期间不要运行 SonarCloud scanner。
 
-1. 在 SonarCloud 的 **My account > Access Tokens > Personal Tokens** 生成 token（或使用项目 token），并存为本机的*用户级*环境变量——token 不会写入仓库：
+每个克隆执行一次即可启用 pre-commit hook，它在提交前运行与 CI 相同的构建：
 
-   ```powershell
-   [Environment]::SetEnvironmentVariable('SONAR_TOKEN', '<token>', 'User')   # 设置后需重新打开终端
-   ```
+```powershell
+git config core.hooksPath .githooks   # 每个克隆执行一次，启用 .githooks/pre-commit
+```
 
-2. 在项目的 **Administration > Analysis Method** 中关闭 **Automatic Analysis**。自动分析与 CI 扫描（scanner 上传）互斥；开启时本地与 CI 的扫描上传都会失败。
-
-3. 通过 pre-commit hook 自动检查，或手动执行扫描：
-
-   ```powershell
-   git config core.hooksPath .githooks   # 每个克隆执行一次，启用 .githooks/pre-commit
-
-   # 手动执行（等价于 hook 与 CI 步骤）
-   mvn -B --no-transfer-progress clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.qualitygate.wait=true
-   ```
-
-`.githooks/pre-commit` 在 `SONAR_TOKEN` 为空时直接退出 0（不影响其他贡献者与 fork），单次提交可用 `SKIP_SONAR=1 git commit ...` 跳过。它通过 Git 自带的 POSIX shell（Windows 上为 Git Bash）调用 `mvn`（找不到时退回 `./mvnw`）。带上 `-Dsonar.qualitygate.wait=true` 后 Quality Gate 不通过会导致构建失败并阻止本次提交——这正是提前扫描的目的。
+hook 通过 Git 自带的 POSIX shell（Windows 上为 Git Bash）执行 `mvn -B --no-transfer-progress clean verify`（编译、单元测试，并在 `target/site/jacoco/index.html` 生成 JaCoCo 报告），找不到 `mvn` 时退回 `./mvnw`。单次提交可用 `SKIP_PRECOMMIT=1 git commit ...` 或 `git commit --no-verify` 跳过。
 
 需要了解：
 
-- 免费计划只分析 `main` 分支：本地扫描未提交代码会成为 `main` 的最新分析结果，下一次 CI 在 `main` 上的运行会覆盖它。除了环境变量，也可以用 `-Dsonar.token=<token>` 传 token，但会留在命令历史中。
-- 想在不影响正式项目 `main` 分析的情况下查看未提交代码的结果：在同一组织下再建一个 public 项目（如 `yon173089350_lark_island_scratch`），同样关闭它的 Automatic Analysis，然后用 `SONAR_PROJECT_KEY=yon173089350_lark_island_scratch` 运行 hook 或扫描（会作为 `-Dsonar.projectKey=...` 传入）。这样正式项目只在最终扫描或 CI 时才更新。也可以安装 **SonarQube for VS Code** 扩展并用 Connected Mode 绑定 SonarCloud 项目（免费计划支持；本地问题不会上传云端）以便编码时即时看到问题——覆盖率和 Quality Gate 仍需真实扫描才能得出。
-- 扫描结果可在 SonarCloud 页面查看，也可匿名访问 `https://sonarcloud.io/api/issues/search?componentKeys=yon173089350_lark_island&resolved=false`。修复报告的问题后重新运行 hook 或手动扫描，直到 Quality Gate 通过，再 commit 并 push；CI 会在推送的提交上再跑一次相同扫描。
+- Automatic Analysis 不导入覆盖率，因此 SonarCloud 项目没有覆盖率指标，`Sonar way` Quality Gate 的新代码覆盖率条件也不会被判定；本地执行 `mvn -B clean verify` 后打开 `target/site/jacoco/index.html` 查看覆盖率。MyBatis Generator 生成的代码（`lark/island/database/record`、`lark/island/database/mapper`）通过 `.sonarcloud.properties` 排除在重复代码检测之外——这是 Automatic Analysis 唯一读取的配置文件，且只从默认分支读取；文件内不允许通配符，因此按精确路径列出生成的文件。
+- 分析结果可在 SonarCloud 页面查看，也可匿名访问 `https://sonarcloud.io/api/issues/search?componentKeys=yon173089350_lark_island&resolved=false`。修复报告的问题后重新运行本地构建，再 commit 并 push；Automatic Analysis 会重新分析 `main` 与 pull request 分支。
+- GitHub 仓库 **Settings > Secrets and variables > Actions** 中的 `SONAR_TOKEN` secret 已不再使用，可以删除。以后若想让 SonarCloud 重新获得覆盖率，可在项目的 **Administration > Analysis Method** 关闭 Automatic Analysis，改回基于 token 的 CI 扫描（届时需在根 `pom.xml` 恢复 scanner 插件与 `sonar.*` 属性）。
+- 安装 **SonarQube for VS Code** 并以 standalone 模式使用可在编辑时看到问题，无需 token；Connected Mode 需要 token，这里不需要。
 
 ### 数据库代码生成
 
@@ -252,8 +238,8 @@ mvn -Pdatabase-generator -f database_generator/pom.xml mybatis-generator:generat
 
 ## CI 与代码质量
 
-- `.github/workflows/ci.yml`：push `main` / PR 时在 JDK 25（temurin）上以完整 Git 历史（`fetch-depth: 0`）执行 `mvn -B --no-transfer-progress clean verify`。若存在 `SONAR_TOKEN` 仓库 secret，则同一步改为执行 `clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar`，让扫描与构建处于同一次 Maven 调用中（reactor 内模块可直接从刚构建的 `target/classes` 解析；单独执行 `mvn sonar:sonar` 需先 `mvn install`）。`SONAR_TOKEN` 只映射在该构建步骤上，checkout 与 JDK 安装步骤看不到它；来自 fork 的 PR 拿不到 secret，会退回普通构建。工作流声明 `permissions: contents: read`（作业所需的最小权限）。
-- SonarCloud：项目 `yon173089350_lark_island`、组织 `larkworld`（组织 *key*；`yon173089350` 只是显示名，填成它会被 scanner 拒绝）、服务地址 `https://sonarcloud.io`；全部通过根 `pom.xml` 的 `sonar.*` 属性配置，token 只经 `SONAR_TOKEN` / `-Dsonar.token` 传入（不入库）。插件版本在 `pluginManagement` 中钉住，目标未绑定到任何生命周期阶段。覆盖率按模块读取 `verify` 阶段生成的 JaCoCo XML（`target/site/jacoco/jacoco.xml`）；MyBatis Generator 生成的 `lark/island/database/record` 与 `lark/island/database/mapper` 不参与覆盖率与重复代码检测。
+- `.github/workflows/ci.yml`：push `main` / PR 时在 JDK 25（temurin）上执行 `mvn -B --no-transfer-progress clean verify`。工作流不运行 SonarCloud scanner、也不使用任何 secret，因此只声明 `permissions: contents: read`（作业所需的最小权限）。
+- SonarCloud：项目 `yon173089350_lark_island`、组织 `larkworld`（组织 *key*；`yon173089350` 只是显示名）、服务地址 `https://sonarcloud.io`。分析由 SonarCloud 侧的 **Automatic Analysis** 完成（在项目的 **Administration > Analysis Method** 中开启）：它在 push 到 `main` 和 PR 时直接读取 GitHub 仓库，不需要 token，也不产生覆盖率数据（JaCoCo 只在本地构建与 CI 中运行）。配置集中在默认分支的 `.sonarcloud.properties`，把 MyBatis Generator 生成的 `MonitorJobRecord`、`MonitorJobMapper` 及其 XML 排除出重复代码检测；Java 的 Automatic Analysis 不支持 `sonar.sources`、`sonar.tests`、`sonar.inclusions`、`sonar.test.inclusions`，并要求 Java 代码不超过 10 MB。根 `pom.xml` 已移除 sonar-maven-plugin 与 `sonar.*` 属性，且 Automatic Analysis 不能与基于 scanner 的 CI 分析同时使用。
 - `qodana.yaml`：静态检查使用 JDK 25。
 - `docs/env-check.md`：环境审计与修复记录（P0–P3 问题、验证结果）。
 

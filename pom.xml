@@ -19,7 +19,6 @@
         <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
         <maven-failsafe-plugin.version>3.5.6</maven-failsafe-plugin.version>
         <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
-        <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <!-- Matches the log4j-api version managed by quarkus-bom 4.0.2; keep in sync when upgrading Quarkus -->
         <log4j.version>2.26.1</log4j.version>
         <!-- Aligned with the mockito-core version managed by quarkus-bom 4.0.2; pinned here because the surefire -javaagent path in api/pom.xml uses ${mockito.version}. Re-evaluate when upgrading Quarkus -->
@@ -29,21 +28,9 @@
         <lombok.version>1.18.46</lombok.version>
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-
-        <!-- SonarCloud (https://sonarcloud.io, project yon173089350_lark_island). The organization KEY is "larkworld";
-             "yon173089350" is only its display name, and passing it as sonar.organization makes the scanner fail with
-             "Organization with key 'yon173089350' does not exist". The token is never stored here:
-             pass it through the SONAR_TOKEN environment variable (or -Dsonar.token=...). -->
-        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
-        <sonar.organization>larkworld</sonar.organization>
-        <sonar.projectKey>yon173089350_lark_island</sonar.projectKey>
-        <sonar.projectName>lark_island</sonar.projectName>
-        <!-- Coverage: jacoco:report writes target/site/jacoco/jacoco.xml in every module during verify and the scanner
-             picks the report up per module, so sonar.coverage.jacoco.xmlReportPaths is intentionally left unset.
-             MyBatis Generator output (MonitorJobRecord, MonitorJobMapper and its XML) is generated, not hand-written:
-             keep it out of coverage and copy-paste detection. -->
-        <sonar.coverage.exclusions>**/lark/island/database/record/**,**/lark/island/database/mapper/**</sonar.coverage.exclusions>
-        <sonar.cpd.exclusions>**/lark/island/database/record/**,**/lark/island/database/mapper/**</sonar.cpd.exclusions>
+        <!-- No sonar.* properties and no sonar-maven-plugin here: SonarCloud analysis is done by
+             Automatic Analysis on the SonarCloud side and configured by .sonarcloud.properties
+             (see README "CI and Code Quality"). -->
     </properties>
 
     <dependencyManagement>
@@ -140,13 +127,6 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>${maven-failsafe-plugin.version}</version>
-                </plugin>
-                <!-- Not bound to any phase: run explicitly with
-                     mvn -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar (needs SONAR_TOKEN) -->
-                <plugin>
-                    <groupId>org.sonarsource.scanner.maven</groupId>
-                    <artifactId>sonar-maven-plugin</artifactId>
-                    <version>${sonar-maven-plugin.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>

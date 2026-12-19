@@ -3,7 +3,6 @@
 **English** | [简体中文](README.zh-CN.md)
 
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=yon173089350_lark_island&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=yon173089350_lark_island)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=yon173089350_lark_island&metric=coverage)](https://sonarcloud.io/summary/new_code?id=yon173089350_lark_island)
 
 A multi-module service built on **Quarkus 4.0.2 / Java 25**:
 
@@ -22,7 +21,7 @@ The project is organized in **DDD (Domain-Driven Design)** layers: the domain mo
 | Logging | Log4j2 (`log4j-api` 2.26.1 + `log4j2-jboss-logmanager`, Lombok `@Log4j2`) |
 | Tooling | Lombok 1.18.46, Gson |
 | Testing | JUnit 6 (`quarkus-junit`), Mockito 5.24.0, JaCoCo 0.8.14 |
-| Code quality | SonarCloud (`sonar-maven-plugin` 5.9.0.7382), Qodana (`qodana.yaml`) |
+| Code quality | SonarCloud (Automatic Analysis, no scanner/token), Qodana (`qodana.yaml`) |
 
 ## Modules and Bounded Contexts
 
@@ -180,9 +179,6 @@ Prerequisites: JDK 25 and Maven 3.9+ (or the bundled `mvnw` / `mvnw.cmd`).
 mvn -B clean verify
 mvn -o -B clean verify          # offline mode
 
-# Optional: SonarCloud scan after the build (needs a SonarCloud token in SONAR_TOKEN, or -Dsonar.token=...)
-mvn -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-
 # Local development (install dependency modules into the local repository first, then start dev mode)
 mvn -B install -DskipTests
 mvn -pl api quarkus:dev
@@ -193,34 +189,24 @@ java -jar api/target/api-1.0.0-runner.jar
 java -jar monitor/target/monitor-1.0.0-runner.jar
 ```
 
-### Local SonarCloud Scan (Before Commit)
+### Pre-commit Hook and SonarCloud Analysis
 
-The scan reuses the CI Maven invocation, so compilation, tests (JaCoCo XML) and the upload happen in one reactor run. One-time setup:
+SonarCloud analyses the repository with **Automatic Analysis**: SonarQube Cloud reads the code directly from GitHub on every push to `main` and on pull requests. Nothing is uploaded by the build, so no token is needed locally or in GitHub — neither the CI workflow nor the hook talks to SonarCloud. Automatic Analysis and CI-based analysis (scanner uploads) are mutually exclusive, so do not run a SonarCloud scanner while it is enabled.
 
-1. In SonarCloud, create a token under **My account > Access Tokens > Personal Tokens** (or a project token) and store it as a *user* environment variable — it is never written to the repository:
+One-time setup per clone enables the pre-commit hook, which runs the same build as CI before the commit is created:
 
-   ```powershell
-   [Environment]::SetEnvironmentVariable('SONAR_TOKEN', '<token>', 'User')   # reopen the terminal afterwards
-   ```
+```powershell
+git config core.hooksPath .githooks   # once per clone, enables .githooks/pre-commit
+```
 
-2. Open the project's **Administration > Analysis Method** and switch **Automatic Analysis** off. Automatic analysis and CI-based analysis are mutually exclusive; while it is on, scanner uploads (local and CI) fail.
-
-3. Either let the pre-commit hook run the check or invoke the scan manually:
-
-   ```powershell
-   git config core.hooksPath .githooks   # once per clone, enables .githooks/pre-commit
-
-   # manual run (equivalent to the hook and to the CI step)
-   mvn -B --no-transfer-progress clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.qualitygate.wait=true
-   ```
-
-`.githooks/pre-commit` exits 0 when `SONAR_TOKEN` is empty (contributors and forks are unaffected) and can be bypassed for one commit with `SKIP_SONAR=1 git commit ...`. It runs `mvn` (falling back to `./mvnw`) through Git's POSIX shell (Git Bash on Windows). With `-Dsonar.qualitygate.wait=true` a failing Quality Gate fails the build and blocks the commit, which is the point of scanning early.
+The hook runs `mvn -B --no-transfer-progress clean verify` (compilation, unit tests and the JaCoCo report under `target/site/jacoco/index.html`) through Git's POSIX shell (Git Bash on Windows) and falls back to `./mvnw` when `mvn` is not on the PATH. Bypass it for a single commit with `SKIP_PRECOMMIT=1 git commit ...` or `git commit --no-verify`.
 
 Things to know:
 
-- The Free plan only analyses the `main` branch, so a local scan of a dirty working tree becomes the latest analysis of `main`; the next CI run on `main` overwrites it. Passing `-Dsonar.token=<token>` on the command line is an alternative to the environment variable, but it ends up in the shell history.
-- To get feedback on work-in-progress code *without* touching the real project's `main` analysis, create a second public project in the same organization (e.g. `yon173089350_lark_island_scratch`), switch its Automatic Analysis off as well, and run the hook or the scan with `SONAR_PROJECT_KEY=yon173089350_lark_island_scratch` (passed as `-Dsonar.projectKey=...`). The real project is then only analysed by the final scan or CI. Alternatively, install **SonarQube for VS Code** and bind it in Connected Mode to the SonarCloud project (supported on the Free plan; local issues are not uploaded) to see issues while editing — coverage and the Quality Gate still require a real scan.
-- Results are listed in the SonarCloud UI or anonymously through `https://sonarcloud.io/api/issues/search?componentKeys=yon173089350_lark_island&resolved=false`. Fix the reported issues, rerun the hook or the manual scan until the Quality Gate passes, then commit and push; CI repeats the same scan on the pushed commit.
+- Automatic Analysis does not import code coverage, so the SonarCloud project has no coverage metric and the `Sonar way` Quality Gate condition on new-code coverage is not evaluated; open `target/site/jacoco/index.html` after `mvn -B clean verify` for coverage. MyBatis Generator output (`lark/island/database/record`, `lark/island/database/mapper`) is kept out of copy-paste detection by `.sonarcloud.properties` — the only configuration file Automatic Analysis reads, and only from the default branch; wildcard patterns are not allowed in it, so the generated files are listed by exact path.
+- Results are listed in the SonarCloud UI or anonymously through `https://sonarcloud.io/api/issues/search?componentKeys=yon173089350_lark_island&resolved=false`. Fix the reported issues, rerun the local build, then commit and push; Automatic Analysis re-analyses `main` and the pull request branches.
+- A `SONAR_TOKEN` secret under **Settings > Secrets and variables > Actions** is no longer used and can be deleted. To get coverage back on SonarCloud later, switch Automatic Analysis off under the project's **Administration > Analysis Method** and move to CI-based analysis with a token again (the scanner plugin and the `sonar.*` properties would have to be restored in the root `pom.xml`).
+- **SonarQube for VS Code** in standalone mode shows issues while editing without any token; Connected Mode would require a token and is not needed here.
 
 ### Database Code Generation
 
@@ -252,8 +238,8 @@ Generated models are written to `database/src/main/java/lark/island/database/rec
 
 ## CI and Code Quality
 
-- `.github/workflows/ci.yml`: on push to `main` / pull requests, runs `mvn -B --no-transfer-progress clean verify` on JDK 25 (temurin) with full git history (`fetch-depth: 0`). When the `SONAR_TOKEN` repository secret is present the same step runs `clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar` instead, so the scan shares one Maven invocation with the build (reactor modules resolve from their freshly built `target/classes`; a standalone `mvn sonar:sonar` would need `mvn install` first). `SONAR_TOKEN` is mapped on that build step only, so the checkout and JDK setup steps never see it; pull requests from forks receive no secret and fall back to the plain build. The workflow declares `permissions: contents: read` (the only scope the job needs).
-- SonarCloud: project `yon173089350_lark_island`, organization `larkworld` (the organization *key*; `yon173089350` is only its display name and is rejected by the scanner), host `https://sonarcloud.io`; all of it is configured by `sonar.*` properties in the root `pom.xml` and the token is only ever passed via `SONAR_TOKEN` / `-Dsonar.token` (never committed). The plugin version is pinned in `pluginManagement` and the goal is not bound to any phase. Coverage is read per module from the JaCoCo XML report written during `verify` (`target/site/jacoco/jacoco.xml`); the MyBatis Generator output under `lark/island/database/record` and `lark/island/database/mapper` is excluded from coverage and copy-paste detection.
+- `.github/workflows/ci.yml`: on push to `main` / pull requests, runs `mvn -B --no-transfer-progress clean verify` on JDK 25 (temurin). No SonarCloud scanner runs here and no secret is used, so the workflow only declares `permissions: contents: read`.
+- SonarCloud: project `yon173089350_lark_island`, organization `larkworld` (the organization *key*; `yon173089350` is only its display name), host `https://sonarcloud.io`. The analysis is performed by **Automatic Analysis** on the SonarCloud side (enabled under the project's **Administration > Analysis Method**): it reads the repository from GitHub on pushes to `main` and on pull requests, needs no token, and produces no coverage data (JaCoCo runs in the local build and in CI only). Configuration lives in `.sonarcloud.properties` on the default branch, which excludes the MyBatis Generator output (`MonitorJobRecord`, `MonitorJobMapper` and its XML) from copy-paste detection; Java Automatic Analysis does not support `sonar.sources`, `sonar.tests`, `sonar.inclusions` or `sonar.test.inclusions` and limits analysis to projects with at most 10 MB of Java code. The sonar-maven-plugin and the `sonar.*` properties were removed from the root `pom.xml`, and Automatic Analysis must not be combined with CI-based (scanner) analysis.
 - `qodana.yaml`: static analysis uses JDK 25.
 - `docs/env-check.md`: environment audit and fix log (Chinese-language document; P0–P3 findings and verification results).
 
