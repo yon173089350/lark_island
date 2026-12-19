@@ -17,11 +17,18 @@ public class DatastoreFactory {
     private static SqlSessionFactory sqlSessionFactory;
 
     public static void init() {
+        init(System.getProperty("connectionURL"),
+                System.getProperty("userId"),
+                System.getProperty("password"),
+                System.getProperty("driverClass"));
+    }
+
+    public static void init(String connectionURL, String userId, String password, String driverClass) {
         HikariConfig config = new HikariConfig();
-        config.setJdbcUrl(System.getProperty("connectionURL"));
-        config.setUsername(System.getProperty("userId"));
-        config.setPassword(System.getProperty("password"));
-        config.setDriverClassName(System.getProperty("driverClass"));
+        config.setJdbcUrl(connectionURL);
+        config.setUsername(userId);
+        config.setPassword(password);
+        config.setDriverClassName(driverClass);
         config.setAutoCommit(false);
 
         DataSource dataSource = new HikariDataSource(config);

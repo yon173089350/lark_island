@@ -2,15 +2,15 @@ package lark.island.database.mapper;
 
 import java.util.List;
 
-import lark.island.database.model.MonitorJob;
+import lark.island.database.record.MonitorJobRecord;
 import org.apache.ibatis.annotations.Param;
 
 public interface MonitorJobMapper {
-    MonitorJob selectByPrimaryKey(@Param("jobId") String jobId, @Param("countryRegionCode") String countryRegionCode);
+    MonitorJobRecord selectByPrimaryKey(@Param("jobId") String jobId, @Param("countryRegionCode") String countryRegionCode);
 
-    MonitorJob selectByPrimaryKeySkipLocked(@Param("jobId") String jobId, @Param("countryRegionCode") String countryRegionCode);
+    MonitorJobRecord selectByPrimaryKeySkipLocked(@Param("jobId") String jobId, @Param("countryRegionCode") String countryRegionCode);
 
-    List<MonitorJob> selectAll();
+    List<MonitorJobRecord> selectAll();
 
-    int updateByPrimaryKey(MonitorJob row);
+    int updateByPrimaryKey(MonitorJobRecord row);
 }

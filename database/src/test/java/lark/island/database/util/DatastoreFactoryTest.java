@@ -1,7 +1,7 @@
 package lark.island.database.util;
 
 import lark.island.database.mapper.MonitorJobMapper;
-import lark.island.database.model.MonitorJob;
+import lark.island.database.record.MonitorJobRecord;
 import org.apache.ibatis.session.SqlSession;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -46,7 +46,7 @@ class DatastoreFactoryTest {
             Assertions.assertNotNull(mapper.selectAll());
             Assertions.assertNull(mapper.selectByPrimaryKey("NoData", "NoData"));
             Assertions.assertNull(mapper.selectByPrimaryKeySkipLocked("NoData", "NoData"));
-            Assertions.assertEquals(0, mapper.updateByPrimaryKey(MonitorJob.builder().jobId("NoData").build()));
+            Assertions.assertEquals(0, mapper.updateByPrimaryKey(MonitorJobRecord.builder().jobId("NoData").build()));
         }
     }
 

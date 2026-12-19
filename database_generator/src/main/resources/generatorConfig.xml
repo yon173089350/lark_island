@@ -18,15 +18,15 @@
                         userId="lark"
                         password="${jdbc.password}"/>
 
-        <javaModelGenerator targetPackage="lark.island.database.model" targetProject="../database/src/main/java"/>
+        <javaModelGenerator targetPackage="lark.island.database.record" targetProject="../database/src/main/java"/>
 
         <sqlMapGenerator targetPackage="lark.island.database.mapper" targetProject="../database/src/main/resources"/>
 
         <javaClientGenerator type="XMLMAPPER" targetPackage="lark.island.database.mapper"
                              targetProject="../database/src/main/java"/>
 
-        <table tableName="monitor_job" enableDeleteByExample="false" enableDeleteByPrimaryKey="false"
-               enableInsert="false">
+        <table tableName="monitor_job" domainObjectName="MonitorJobRecord" enableDeleteByExample="false"
+               enableDeleteByPrimaryKey="false" enableInsert="false">
             <columnOverride column="hold_start_time" jdbcType="TIMESTAMP" javaType="java.time.OffsetDateTime"/>
             <columnOverride column="hold_end_time" jdbcType="TIMESTAMP" javaType="java.time.OffsetDateTime"/>
             <columnOverride column="last_trig_time" jdbcType="TIMESTAMP" javaType="java.time.OffsetDateTime"/>
