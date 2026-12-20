@@ -31,9 +31,7 @@ public class ApiResource {
     @POST
     public Response reqHandle(@PathParam("reqId") String reqId, @Context HttpHeaders httpHeaders, Object req) {
 
-        // Lambda instead of Map.Entry::getKey: the method reference triggers an ECJ null-analysis
-        // warning ("parameter 'this' provided via method descriptor ... needs unchecked conversion")
-        // under java.compile.nullAnalysis.mode=automatic; behaviour is identical.
+        // lambda (not Map.Entry::getKey): the method reference trips ECJ's null analysis (java.compile.nullAnalysis.mode=automatic)
         Map<String, String> reqHdr = httpHeaders.getRequestHeaders().entrySet().stream().collect(Collectors.toMap(e -> e.getKey(), e -> e.getValue().getFirst()));
         ApiResp resp = ApiResp.builder().timestamp(new Date()).build();
         Response response;
