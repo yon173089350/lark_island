@@ -203,7 +203,7 @@ hook 通过 Git 自带的 POSIX shell（Windows 上为 Git Bash）执行 `mvn -B
 
 需要了解：
 
-- Automatic Analysis 不导入覆盖率，因此 SonarCloud 项目没有覆盖率指标，`Sonar way` Quality Gate 的新代码覆盖率条件也不会被判定；本地执行 `mvn -B clean verify` 后打开 `target/site/jacoco/index.html` 查看覆盖率。MyBatis Generator 生成的代码（`lark/island/database/record`、`lark/island/database/mapper`）通过 `.sonarcloud.properties` 排除在重复代码检测之外——这是 Automatic Analysis 唯一读取的配置文件，且只从默认分支读取；文件内不允许通配符，因此按精确路径列出生成的文件。
+- Automatic Analysis 不导入覆盖率，因此 SonarCloud 项目没有覆盖率指标，`Sonar way` Quality Gate 的新代码覆盖率条件也不会被判定；本地执行 `mvn -B clean verify` 后打开 `target/site/jacoco/index.html` 查看覆盖率。`.sonarcloud.properties` 是 Automatic Analysis 唯一读取的配置文件，且只从默认分支读取；其中只设置源码编码、刻意不做任何排除，因此 MyBatis Generator 生成的代码（`lark/island/database/record`、`lark/island/database/mapper`）与其他代码一样计入重复代码指标（该文件不支持通配符，以后若需排除只能按精确路径列出文件）。
 - 分析结果可在 SonarCloud 页面查看，也可匿名访问 `https://sonarcloud.io/api/issues/search?componentKeys=yon173089350_lark_island&resolved=false`。修复报告的问题后重新运行本地构建，再 commit 并 push；Automatic Analysis 会重新分析 `main` 与 pull request 分支。
 - GitHub 仓库 **Settings > Secrets and variables > Actions** 中的 `SONAR_TOKEN` secret 已不再使用，可以删除。以后若想让 SonarCloud 重新获得覆盖率，可在项目的 **Administration > Analysis Method** 关闭 Automatic Analysis，改回基于 token 的 CI 扫描（届时需在根 `pom.xml` 恢复 scanner 插件与 `sonar.*` 属性）。
 - 安装 **SonarQube for VS Code** 并以 standalone 模式使用可在编辑时看到问题，无需 token；Connected Mode 需要 token，这里不需要。
@@ -239,7 +239,7 @@ mvn -Pdatabase-generator -f database_generator/pom.xml mybatis-generator:generat
 ## CI 与代码质量
 
 - `.github/workflows/ci.yml`：push `main` / PR 时在 JDK 25（temurin）上执行 `mvn -B --no-transfer-progress clean verify`。工作流不运行 SonarCloud scanner、也不使用任何 secret，因此只声明 `permissions: contents: read`（作业所需的最小权限）。
-- SonarCloud：项目 `yon173089350_lark_island`、组织 `larkworld`（组织 *key*；`yon173089350` 只是显示名）、服务地址 `https://sonarcloud.io`。分析由 SonarCloud 侧的 **Automatic Analysis** 完成（在项目的 **Administration > Analysis Method** 中开启）：它在 push 到 `main` 和 PR 时直接读取 GitHub 仓库，不需要 token，也不产生覆盖率数据（JaCoCo 只在本地构建与 CI 中运行）。配置集中在默认分支的 `.sonarcloud.properties`，把 MyBatis Generator 生成的 `MonitorJobRecord`、`MonitorJobMapper` 及其 XML 排除出重复代码检测；Java 的 Automatic Analysis 不支持 `sonar.sources`、`sonar.tests`、`sonar.inclusions`、`sonar.test.inclusions`，并要求 Java 代码不超过 10 MB。根 `pom.xml` 已移除 sonar-maven-plugin 与 `sonar.*` 属性，且 Automatic Analysis 不能与基于 scanner 的 CI 分析同时使用。
+- SonarCloud：项目 `yon173089350_lark_island`、组织 `larkworld`（组织 *key*；`yon173089350` 只是显示名）、服务地址 `https://sonarcloud.io`。分析由 SonarCloud 侧的 **Automatic Analysis** 完成（在项目的 **Administration > Analysis Method** 中开启）：它在 push 到 `main` 和 PR 时直接读取 GitHub 仓库，不需要 token，也不产生覆盖率数据（JaCoCo 只在本地构建与 CI 中运行）。配置集中在默认分支的 `.sonarcloud.properties`（只设置源码编码、不做任何排除，MyBatis Generator 生成的代码照常计入重复代码指标）；Java 的 Automatic Analysis 不支持 `sonar.sources`、`sonar.tests`、`sonar.inclusions`、`sonar.test.inclusions`，并要求 Java 代码不超过 10 MB。根 `pom.xml` 已移除 sonar-maven-plugin 与 `sonar.*` 属性，且 Automatic Analysis 不能与基于 scanner 的 CI 分析同时使用。
 - `qodana.yaml`：静态检查使用 JDK 25。
 - `docs/env-check.md`：环境审计与修复记录（P0–P3 问题、验证结果）。
 
