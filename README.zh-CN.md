@@ -205,7 +205,7 @@ hook 通过 Git 自带的 POSIX shell（Windows 上为 Git Bash）执行 `mvn -B
 
 - Automatic Analysis 不导入覆盖率，因此 SonarCloud 项目没有覆盖率指标，`Sonar way` Quality Gate 的新代码覆盖率条件也不会被判定；本地执行 `mvn -B clean verify` 后打开 `target/site/jacoco/index.html` 查看覆盖率。`.sonarcloud.properties` 是 Automatic Analysis 唯一读取的配置文件，且只从默认分支读取；其中只设置源码编码、刻意不做任何排除，因此 MyBatis Generator 生成的代码（`lark/island/database/record`、`lark/island/database/mapper`）与其他代码一样计入重复代码指标（该文件不支持通配符，以后若需排除只能按精确路径列出文件）。
 - 分析结果可在 SonarCloud 页面查看，也可匿名访问 `https://sonarcloud.io/api/issues/search?componentKeys=yon173089350_lark_island&resolved=false`。修复报告的问题后重新运行本地构建，再 commit 并 push；Automatic Analysis 会重新分析 `main` 与 pull request 分支。
-- GitHub 仓库 **Settings > Secrets and variables > Actions** 中的 `SONAR_TOKEN` secret 已不再使用，可以删除。以后若想让 SonarCloud 重新获得覆盖率，可在项目的 **Administration > Analysis Method** 关闭 Automatic Analysis，改回基于 token 的 CI 扫描（届时需在根 `pom.xml` 恢复 scanner 插件与 `sonar.*` 属性）。
+- 无需任何 Actions secret：工作流和 hook 都不读取 secret（在 `.github` 下搜索 `secrets.` 无结果），原先的 `SONAR_TOKEN` 也已从 **Settings > Secrets and variables > Actions** 中删除。以后若想让 SonarCloud 重新获得覆盖率，可在项目的 **Administration > Analysis Method** 关闭 Automatic Analysis，改回基于 token 的 CI 扫描（届时需在根 `pom.xml` 恢复 scanner 插件与 `sonar.*` 属性，并重新添加 `SONAR_TOKEN` secret）。
 - 安装 **SonarQube for VS Code** 并以 standalone 模式使用可在编辑时看到问题，无需 token；Connected Mode 需要 token，这里不需要。
 
 ### 数据库代码生成
