@@ -10,3 +10,4 @@ dependency-reduced-pom.xml
 buildNumber.properties
 .mvn/timing.properties
 database_generator/src/main/resources/jdbc.properties
+.vscode/
