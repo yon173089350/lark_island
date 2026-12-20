@@ -21,7 +21,7 @@ The project is organized in **DDD (Domain-Driven Design)** layers: the domain mo
 | Logging | Log4j2 (`log4j-api` 2.26.1 + `log4j2-jboss-logmanager`, Lombok `@Log4j2`) |
 | Tooling | Lombok 1.18.46, Gson |
 | Testing | JUnit 6 (`quarkus-junit`), Mockito 5.24.0, JaCoCo 0.8.14 |
-| Code quality | SonarCloud (Automatic Analysis, no scanner/token), Qodana (`qodana.yaml`) |
+| Code quality | SonarCloud (Automatic Analysis, no scanner/token) |
 
 ## Modules and Bounded Contexts
 
@@ -240,7 +240,6 @@ Generated models are written to `database/src/main/java/lark/island/database/rec
 
 - `.github/workflows/ci.yml`: on push to `main` / pull requests, runs `mvn -B --no-transfer-progress clean verify` on JDK 25 (temurin). No SonarCloud scanner runs here and no secret is used, so the workflow only declares `permissions: contents: read`.
 - SonarCloud: project `yon173089350_lark_island`, organization `larkworld` (the organization *key*; `yon173089350` is only its display name), host `https://sonarcloud.io`. The analysis is performed by **Automatic Analysis** on the SonarCloud side (enabled under the project's **Administration > Analysis Method**): it reads the repository from GitHub on pushes to `main` and on pull requests, needs no token, and produces no coverage data (JaCoCo runs in the local build and in CI only). Configuration lives in `.sonarcloud.properties` on the default branch (source encoding only, no exclusions, so the MyBatis Generator output stays in the duplication metric); Java Automatic Analysis does not support `sonar.sources`, `sonar.tests`, `sonar.inclusions` or `sonar.test.inclusions` and limits analysis to projects with at most 10 MB of Java code. The sonar-maven-plugin and the `sonar.*` properties were removed from the root `pom.xml`, and Automatic Analysis must not be combined with CI-based (scanner) analysis.
-- `qodana.yaml`: static analysis uses JDK 25.
 - `docs/env-check.md`: environment audit and fix log (Chinese-language document; P0–P3 findings and verification results).
 
 ## Conventions and Notes
