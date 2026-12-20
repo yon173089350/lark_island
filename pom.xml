@@ -29,8 +29,8 @@
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- No sonar.* properties and no sonar-maven-plugin here: SonarCloud analysis is done by
-             Automatic Analysis on the SonarCloud side and configured by .sonarcloud.properties
-             (see README "CI and Code Quality"). -->
+             Automatic Analysis on the SonarCloud side, using the SonarCloud defaults (no
+             .sonarcloud.properties is kept; see README "CI and Code Quality"). -->
     </properties>
 
     <dependencyManagement>
